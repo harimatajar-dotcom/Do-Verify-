@@ -35,6 +35,42 @@ class TemplateRepositoryImpl implements TemplateRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> getTemplatesPaginated({
+    int page = 1,
+    int limit = 12,
+  }) async {
+    try {
+      if (_useRemote && _remoteDataSource != null) {
+        final result = await _remoteDataSource!.getTemplatesPaginated(
+          page: page,
+          limit: limit,
+        );
+        final models = result['templates'] as List;
+        return {
+          'templates': models.map((m) => m.toEntity()).toList(),
+          'hasMore': result['hasMore'] as bool,
+        };
+      }
+    } catch (_) {
+      // Fallback to local on error
+    }
+
+    // Local datasource: simulate pagination
+    final allModels = await _localDataSource.getAllTemplates();
+    final allEntities = allModels.map((m) => m.toEntity()).toList();
+    final startIndex = (page - 1) * limit;
+    if (startIndex >= allEntities.length) {
+      return {'templates': <TemplateEntity>[], 'hasMore': false};
+    }
+    final endIndex =
+        (startIndex + limit).clamp(0, allEntities.length);
+    return {
+      'templates': allEntities.sublist(startIndex, endIndex),
+      'hasMore': endIndex < allEntities.length,
+    };
+  }
+
+  @override
   Future<List<TemplateEntity>> getFeaturedTemplates() async {
     try {
       if (_useRemote && _remoteDataSource != null) {

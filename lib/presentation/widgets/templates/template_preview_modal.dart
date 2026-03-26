@@ -3,7 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_dimensions.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../domain/entities/template_entity.dart';
-import 'category_icon.dart';
+import 'template_icon.dart';
 
 /// Bottom sheet modal for template preview
 class TemplatePreviewModal extends StatelessWidget {
@@ -125,14 +125,14 @@ class TemplatePreviewModal extends StatelessWidget {
           width: AppDimensions.templateIconSize,
           height: AppDimensions.templateIconSize,
           decoration: BoxDecoration(
-            color: CategoryIcon.getBackgroundColor(template.category, isDark),
+            color: TemplateIcon.getBackgroundColor(template.name, isDark),
             borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
           ),
           child: Center(
-            child: CategoryIcon(
-              category: template.category,
+            child: TemplateIcon(
+              template: template,
               size: AppDimensions.iconLg,
-              color: CategoryIcon.getForegroundColor(template.category),
+              color: TemplateIcon.getColor(template.name),
             ),
           ),
         ),

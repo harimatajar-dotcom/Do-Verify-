@@ -10,6 +10,14 @@ class TaskEntity {
     this.isCompleted = false,
   });
 
+  factory TaskEntity.fromJson(Map<String, dynamic> json) {
+    return TaskEntity(
+      id: json['_id'] ?? json['id'] ?? '',
+      title: json['text'] ?? json['title'] ?? '',
+      isCompleted: json['completed'] ?? json['isCompleted'] ?? false,
+    );
+  }
+
   /// Create a copy with updated fields
   TaskEntity copyWith({
     String? id,

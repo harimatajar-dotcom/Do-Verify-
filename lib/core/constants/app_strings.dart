@@ -1,16 +1,17 @@
-/// App string constants for CheckFlow
+/// App string constants for Do Verify
 /// Centralized location for all text content
 class AppStrings {
   AppStrings._();
 
   // App Info
-  static const String appName = 'CheckFlow';
+  static const String appName = 'Do Verify';
   static const String appTagline = 'Task Management Made Simple';
 
   // Navigation
   static const String navHome = 'Home';
   static const String navTemplates = 'Templates';
   static const String navCreate = 'Create';
+  static const String navChecklists = 'Checklists';
   static const String navShared = 'Shared';
   static const String navProfile = 'Profile';
 

@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart' hide Category;
 import '../../domain/entities/template_entity.dart';
 import '../../domain/entities/category_entity.dart';
-import '../../domain/usecases/get_all_templates_usecase.dart';
 import '../../domain/usecases/get_featured_templates_usecase.dart';
 import '../../domain/usecases/get_template_by_id_usecase.dart';
+import '../../domain/usecases/get_templates_paginated_usecase.dart';
 import '../../domain/usecases/search_templates_usecase.dart';
 import '../../domain/usecases/filter_templates_by_category_usecase.dart';
 
@@ -17,21 +17,21 @@ enum TemplateState {
 
 /// Provider for managing template state
 class TemplateProvider extends ChangeNotifier {
-  final GetAllTemplatesUseCase _getAllTemplatesUseCase;
   final GetFeaturedTemplatesUseCase _getFeaturedTemplatesUseCase;
   final GetTemplateByIdUseCase _getTemplateByIdUseCase;
+  final GetTemplatesPaginatedUseCase _getTemplatesPaginatedUseCase;
   final SearchTemplatesUseCase _searchTemplatesUseCase;
   final FilterTemplatesByCategoryUseCase _filterTemplatesByCategoryUseCase;
 
   TemplateProvider({
-    required GetAllTemplatesUseCase getAllTemplatesUseCase,
     required GetFeaturedTemplatesUseCase getFeaturedTemplatesUseCase,
     required GetTemplateByIdUseCase getTemplateByIdUseCase,
+    required GetTemplatesPaginatedUseCase getTemplatesPaginatedUseCase,
     required SearchTemplatesUseCase searchTemplatesUseCase,
     required FilterTemplatesByCategoryUseCase filterTemplatesByCategoryUseCase,
-  })  : _getAllTemplatesUseCase = getAllTemplatesUseCase,
-        _getFeaturedTemplatesUseCase = getFeaturedTemplatesUseCase,
+  })  : _getFeaturedTemplatesUseCase = getFeaturedTemplatesUseCase,
         _getTemplateByIdUseCase = getTemplateByIdUseCase,
+        _getTemplatesPaginatedUseCase = getTemplatesPaginatedUseCase,
         _searchTemplatesUseCase = searchTemplatesUseCase,
         _filterTemplatesByCategoryUseCase = filterTemplatesByCategoryUseCase;
 
@@ -44,6 +44,12 @@ class TemplateProvider extends ChangeNotifier {
   List<TemplateEntity> _featuredTemplates = [];
   List<TemplateEntity> _filteredTemplates = [];
   TemplateEntity? _selectedTemplate;
+
+  // Pagination
+  int _currentPage = 1;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+  static const int _pageLimit = 12;
 
   // Filters
   Category _selectedCategory = Category.all;
@@ -62,6 +68,8 @@ class TemplateProvider extends ChangeNotifier {
   bool get isLoading => _state == TemplateState.loading;
   bool get hasError => _state == TemplateState.error;
   bool get isLoaded => _state == TemplateState.loaded;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMore => _hasMore;
 
   // Alias for errorMessage used in screens
   String? get error => _errorMessage;
@@ -78,14 +86,21 @@ class TemplateProvider extends ChangeNotifier {
     await loadFeaturedTemplates();
   }
 
-  /// Load all templates
+  /// Load first page of templates
   Future<void> loadAllTemplates() async {
     _state = TemplateState.loading;
     _errorMessage = null;
+    _currentPage = 1;
+    _hasMore = true;
     notifyListeners();
 
     try {
-      _allTemplates = await _getAllTemplatesUseCase();
+      final result = await _getTemplatesPaginatedUseCase(
+        page: _currentPage,
+        limit: _pageLimit,
+      );
+      _allTemplates = List<TemplateEntity>.from(result['templates']);
+      _hasMore = result['hasMore'] as bool;
       _filteredTemplates = _allTemplates;
       _state = TemplateState.loaded;
     } catch (e) {
@@ -94,6 +109,53 @@ class TemplateProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  /// Load more templates (next page)
+  Future<void> loadMore() async {
+    if (_isLoadingMore || !_hasMore) return;
+
+    _isLoadingMore = true;
+    notifyListeners();
+
+    try {
+      _currentPage++;
+      final result = await _getTemplatesPaginatedUseCase(
+        page: _currentPage,
+        limit: _pageLimit,
+      );
+      final newTemplates = List<TemplateEntity>.from(result['templates']);
+      _hasMore = result['hasMore'] as bool;
+      _allTemplates = [..._allTemplates, ...newTemplates];
+      _applyFiltersLocally();
+    } catch (e) {
+      _currentPage--; // Revert on failure
+    }
+
+    _isLoadingMore = false;
+    notifyListeners();
+  }
+
+  /// Apply filters locally without changing state to loading
+  void _applyFiltersLocally() {
+    List<TemplateEntity> results = _allTemplates;
+
+    if (_searchQuery.isNotEmpty) {
+      final query = _searchQuery.toLowerCase();
+      results = results
+          .where((t) =>
+              t.name.toLowerCase().contains(query) ||
+              t.description.toLowerCase().contains(query))
+          .toList();
+    }
+
+    if (_selectedCategory != Category.all) {
+      results = results
+          .where((t) => t.category == _selectedCategory)
+          .toList();
+    }
+
+    _filteredTemplates = results;
   }
 
   /// Load featured templates
@@ -200,6 +262,8 @@ class TemplateProvider extends ChangeNotifier {
 
   /// Refresh all data
   Future<void> refresh() async {
+    _currentPage = 1;
+    _hasMore = true;
     await loadAllTemplates();
     await loadFeaturedTemplates();
     await _applyFilters();

@@ -22,6 +22,11 @@ class ChecklistEntity {
   final List<String>? sharedWith;
   final String? permission; // 'edit' or 'view'
   final String? color;
+  final String? shareId; // Share ID for shared checklists
+  final String? visibility; // 'private' or 'team'
+  final bool isSharedFromApi; // Direct isShared boolean from API
+  final Map<String, dynamic>? team; // Team data
+  final List<Map<String, dynamic>>? assignees; // Assigned users
 
   const ChecklistEntity({
     required this.id,
@@ -37,7 +42,73 @@ class ChecklistEntity {
     this.sharedWith,
     this.permission,
     this.color,
+    this.shareId,
+    this.visibility,
+    this.isSharedFromApi = false,
+    this.team,
+    this.assignees,
   });
+
+  factory ChecklistEntity.fromJson(Map<String, dynamic> json) {
+    final tasksList = (json['tasks'] as List<dynamic>?)
+            ?.map((t) => TaskEntity.fromJson(t as Map<String, dynamic>))
+            .toList() ??
+        [];
+
+    // Determine status
+    ChecklistStatus status;
+    final statusStr = json['status'] as String?;
+    if (statusStr == 'completed') {
+      status = ChecklistStatus.completed;
+    } else if (json['sharedWith'] != null &&
+        (json['sharedWith'] as List).isNotEmpty) {
+      status = ChecklistStatus.shared;
+    } else {
+      status = ChecklistStatus.inProgress;
+    }
+
+    final sharedList = json['sharedWith'] != null
+        ? (json['sharedWith'] as List).map((e) => e.toString()).toList()
+        : null;
+
+    // Parse owner - API may return 'user' or 'owner'
+    final ownerField = json['user'] ?? json['owner'];
+    final ownerId = ownerField is String ? ownerField : ownerField?['_id'];
+    final ownerName = ownerField is Map ? ownerField['name'] : null;
+
+    // Parse team data
+    final teamData = json['team'] is Map<String, dynamic> ? json['team'] as Map<String, dynamic> : null;
+
+    // Parse assignees
+    final assigneesList = json['assignees'] != null
+        ? (json['assignees'] as List).map((e) => e as Map<String, dynamic>).toList()
+        : json['assignedTo'] != null
+            ? (json['assignedTo'] as List).map((e) => e is Map ? e as Map<String, dynamic> : {'_id': e}).toList()
+            : null;
+
+    return ChecklistEntity(
+      id: json['_id'] ?? json['id'] ?? '',
+      title: json['name'] ?? json['title'] ?? '',
+      description: json['description'],
+      tasks: tasksList,
+      status: status,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'])
+          : DateTime.now(),
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.parse(json['updatedAt'])
+          : null,
+      ownerId: ownerId,
+      ownerName: ownerName,
+      sharedWith: sharedList,
+      color: json['color'],
+      shareId: json['shareId'],
+      visibility: json['visibility'],
+      isSharedFromApi: json['isShared'] == true,
+      team: teamData,
+      assignees: assigneesList,
+    );
+  }
 
   int get totalTasks => tasks.length;
 
@@ -49,13 +120,21 @@ class ChecklistEntity {
 
   bool get isCompleted => progress == 1.0;
 
-  bool get isShared => sharedWith != null && sharedWith!.isNotEmpty;
+  bool get isShared => (sharedWith != null && sharedWith!.isNotEmpty) || (shareId != null && shareId!.isNotEmpty);
+
+  /// Check if this is a team/organization checklist (not private)
+  /// Only use visibility field: 'private' = show menu, 'team' = hide menu
+  bool get isTeamChecklist => visibility == 'team';
 
   String get timeAgo {
     final now = DateTime.now();
     final diff = now.difference(createdAt);
 
-    if (diff.inDays > 7) {
+    if (diff.inDays > 30) {
+      // Show actual date for items older than a month
+      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return '${months[createdAt.month - 1]} ${createdAt.day}, ${createdAt.year}';
+    } else if (diff.inDays > 7) {
       return '${(diff.inDays / 7).floor()} week${diff.inDays >= 14 ? 's' : ''} ago';
     } else if (diff.inDays > 0) {
       return diff.inDays == 1 ? 'yesterday' : '${diff.inDays} days ago';
@@ -82,6 +161,11 @@ class ChecklistEntity {
     List<String>? sharedWith,
     String? permission,
     String? color,
+    String? shareId,
+    String? visibility,
+    bool? isSharedFromApi,
+    Map<String, dynamic>? team,
+    List<Map<String, dynamic>>? assignees,
   }) {
     return ChecklistEntity(
       id: id ?? this.id,
@@ -97,6 +181,11 @@ class ChecklistEntity {
       sharedWith: sharedWith ?? this.sharedWith,
       permission: permission ?? this.permission,
       color: color ?? this.color,
+      shareId: shareId ?? this.shareId,
+      visibility: visibility ?? this.visibility,
+      isSharedFromApi: isSharedFromApi ?? this.isSharedFromApi,
+      team: team ?? this.team,
+      assignees: assignees ?? this.assignees,
     );
   }
 

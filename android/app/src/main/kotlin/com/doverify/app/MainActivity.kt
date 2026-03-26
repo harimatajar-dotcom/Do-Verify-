@@ -1,4 +1,4 @@
-package com.example.checkflow
+package com.doverify.app
 
 import io.flutter.embedding.android.FlutterActivity
 

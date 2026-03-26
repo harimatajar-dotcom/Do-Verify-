@@ -21,7 +21,7 @@ class FeaturedScroll extends StatelessWidget {
     }
 
     return SizedBox(
-      height: AppDimensions.featuredCardHeaderHeight + 80,
+      height: 205,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(

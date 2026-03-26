@@ -55,17 +55,9 @@ class _FilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final backgroundColor = isSelected
-        ? AppColors.primary
-        : (isDark ? AppColors.darkSurface : AppColors.lightSurface);
-
     final textColor = isSelected
         ? Colors.white
         : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary);
-
-    final borderColor = isSelected
-        ? AppColors.primary
-        : (isDark ? AppColors.darkBorder : AppColors.lightBorder);
 
     return GestureDetector(
       onTap: onTap,
@@ -73,17 +65,38 @@ class _FilterChip extends StatelessWidget {
         duration: const Duration(milliseconds: AppDimensions.animationFast),
         height: AppDimensions.chipHeight,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.spacingMd,
+          horizontal: AppDimensions.spacingLg,
         ),
         decoration: BoxDecoration(
-          color: backgroundColor,
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [AppColors.primaryDark, AppColors.primary],
+                )
+              : null,
+          color: isSelected
+              ? null
+              : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
           borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-          border: Border.all(color: borderColor),
+          border: isSelected
+              ? null
+              : Border.all(
+                  color: isDark
+                      ? Colors.white.withAlpha(15)
+                      : AppColors.primary.withAlpha(20),
+                ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withAlpha(50),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Show icon for non-"All" categories
             if (category != Category.all) ...[
               CategoryIcon(
                 category: category,

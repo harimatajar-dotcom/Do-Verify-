@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_dimensions.dart';
+import '../../data/repositories/checklist_repository.dart';
+import '../../data/repositories/team_repository.dart';
 import '../../domain/entities/checklist_entity.dart';
 import '../../domain/entities/task_entity.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/common/bottom_nav_bar.dart';
 
 class ChecklistDetailScreen extends StatefulWidget {
@@ -18,6 +23,9 @@ class _ChecklistDetailScreenState extends State<ChecklistDetailScreen> {
   late List<TaskEntity> _tasks;
   late String _title;
   late String? _description;
+
+  final ChecklistRepository _checklistRepository = ChecklistRepository();
+  final TeamRepository _teamRepository = TeamRepository();
 
   @override
   void initState() {
@@ -237,6 +245,10 @@ class _ChecklistDetailScreenState extends State<ChecklistDetailScreen> {
             ),
             const SizedBox(height: 16),
             _buildOptionItem(Icons.edit_outlined, 'Edit Checklist', 'Change name and description', isDark),
+            _buildOptionItem(Iconsax.user_add, 'Assign', 'Assign to team or individual', isDark, onTap: () {
+              Navigator.pop(context);
+              _showAssignModal();
+            }),
             _buildOptionItem(Icons.copy_outlined, 'Duplicate', 'Create a copy of this checklist', isDark),
             _buildOptionItem(Icons.upload_outlined, 'Export', 'Download as PDF or text file', isDark),
             _buildOptionItem(Icons.calendar_today_outlined, 'Set Reminder', 'Get notified about this checklist', isDark),
@@ -266,7 +278,7 @@ class _ChecklistDetailScreenState extends State<ChecklistDetailScreen> {
     );
   }
 
-  Widget _buildOptionItem(IconData icon, String title, String subtitle, bool isDark, {bool isDestructive = false}) {
+  Widget _buildOptionItem(IconData icon, String title, String subtitle, bool isDark, {bool isDestructive = false, VoidCallback? onTap}) {
     return ListTile(
       leading: Container(
         width: 40,
@@ -297,9 +309,316 @@ class _ChecklistDetailScreenState extends State<ChecklistDetailScreen> {
           color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
         ),
       ),
-      onTap: () {
+      onTap: onTap ?? () {
         Navigator.pop(context);
         _showToast('$title coming soon!');
+      },
+    );
+  }
+
+  void _showAssignModal() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final checklistId = widget.checklist?.id;
+
+    // Get organization ID from auth provider
+    final authProvider = context.read<AuthProvider>();
+    final membership = authProvider.membership;
+    final orgId = membership?['organization']?['_id'] ?? membership?['organization']?['id'];
+
+    if (checklistId == null) {
+      _showToast('Checklist ID not found');
+      return;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        int selectedTab = 0; // 0 = Team, 1 = Individual
+        bool isLoadingTeams = true;
+        bool isLoadingMembers = true;
+        bool isAssigning = false;
+        List<Team> teams = [];
+        List<Map<String, dynamic>> members = [];
+        String? selectedTeamId;
+        String? selectedUserId;
+
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            // Load teams on first build
+            if (isLoadingTeams && teams.isEmpty) {
+              _teamRepository.getTeams().then((loadedTeams) {
+                setModalState(() {
+                  teams = loadedTeams;
+                  isLoadingTeams = false;
+                });
+              }).catchError((e) {
+                setModalState(() => isLoadingTeams = false);
+              });
+            }
+
+            // Load members on first build
+            if (isLoadingMembers && members.isEmpty && orgId != null) {
+              _teamRepository.getOrganizationMembers(orgId).then((loadedMembers) {
+                setModalState(() {
+                  members = loadedMembers;
+                  isLoadingMembers = false;
+                });
+              }).catchError((e) {
+                setModalState(() => isLoadingMembers = false);
+              });
+            }
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.7,
+              ),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Assign Checklist',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Tab selector
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkSurface : AppColors.gray100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.all(4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() => selectedTab = 0),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: selectedTab == 0 ? AppColors.primary : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Iconsax.people, size: 18, color: selectedTab == 0 ? Colors.white : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary)),
+                                    const SizedBox(width: 8),
+                                    Text('Team', style: TextStyle(fontWeight: FontWeight.w600, color: selectedTab == 0 ? Colors.white : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary))),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setModalState(() => selectedTab = 1),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: selectedTab == 1 ? AppColors.primary : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Iconsax.user, size: 18, color: selectedTab == 1 ? Colors.white : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary)),
+                                    const SizedBox(width: 8),
+                                    Text('Individual', style: TextStyle(fontWeight: FontWeight.w600, color: selectedTab == 1 ? Colors.white : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary))),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Content
+                  Flexible(
+                    child: selectedTab == 0
+                        ? _buildTeamList(teams, isLoadingTeams, selectedTeamId, (id) => setModalState(() => selectedTeamId = id), isDark)
+                        : _buildMemberList(members, isLoadingMembers, selectedUserId, (id) => setModalState(() => selectedUserId = id), isDark),
+                  ),
+                  // Assign button
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: (selectedTab == 0 && selectedTeamId == null) || (selectedTab == 1 && selectedUserId == null) || isAssigning
+                            ? null
+                            : () async {
+                                setModalState(() => isAssigning = true);
+                                try {
+                                  if (selectedTab == 0 && selectedTeamId != null) {
+                                    await _checklistRepository.assignToTeam(checklistId: checklistId, teamId: selectedTeamId!);
+                                  } else if (selectedTab == 1 && selectedUserId != null) {
+                                    await _checklistRepository.assignToUser(checklistId: checklistId, userId: selectedUserId!);
+                                  }
+                                  if (mounted) {
+                                    Navigator.pop(ctx);
+                                    _showToast(selectedTab == 0 ? 'Assigned to team!' : 'Assigned to user!');
+                                  }
+                                } catch (e) {
+                                  setModalState(() => isAssigning = false);
+                                  _showToast('Failed to assign');
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: isAssigning
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Text('Assign', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTeamList(List<Team> teams, bool isLoading, String? selectedTeamId, Function(String?) onSelect, bool isDark) {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    }
+    if (teams.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Iconsax.people, size: 48, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+            const SizedBox(height: 12),
+            Text('No teams available', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary)),
+          ],
+        ),
+      );
+    }
+    return ListView.separated(
+      shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemCount: teams.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final team = teams[index];
+        final isSelected = selectedTeamId == team.id;
+        final teamColor = Color(int.parse(team.color.replaceFirst('#', '0xFF')));
+        return GestureDetector(
+          onTap: () => onSelect(isSelected ? null : team.id),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary.withAlpha(15) : (isDark ? AppColors.darkSurface : AppColors.gray100),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: isSelected ? AppColors.primary : (isDark ? AppColors.darkBorder : AppColors.lightBorder), width: isSelected ? 2 : 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(color: teamColor.withAlpha(40), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Iconsax.people, color: teamColor, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: Text(team.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary))),
+                if (isSelected) const Icon(Icons.check_circle, color: AppColors.primary, size: 22),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildMemberList(List<Map<String, dynamic>> members, bool isLoading, String? selectedUserId, Function(String?) onSelect, bool isDark) {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+    }
+    if (members.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Iconsax.user, size: 48, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+            const SizedBox(height: 12),
+            Text('No members found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary)),
+          ],
+        ),
+      );
+    }
+    return ListView.separated(
+      shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemCount: members.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final member = members[index];
+        final user = member['user'] as Map<String, dynamic>? ?? member;
+        final userId = user['_id'] ?? user['id'] ?? '';
+        final userName = user['name'] ?? 'Unknown';
+        final userEmail = user['email'] ?? '';
+        final isSelected = selectedUserId == userId;
+        final avatarColor = Color((userName.hashCode & 0xFFFFFF) | 0xFF000000).withAlpha(200);
+        return GestureDetector(
+          onTap: () => onSelect(isSelected ? null : userId),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary.withAlpha(15) : (isDark ? AppColors.darkSurface : AppColors.gray100),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: isSelected ? AppColors.primary : (isDark ? AppColors.darkBorder : AppColors.lightBorder), width: isSelected ? 2 : 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(color: avatarColor.withAlpha(40), borderRadius: BorderRadius.circular(12)),
+                  child: Center(child: Text(userName.isNotEmpty ? userName[0].toUpperCase() : '?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: avatarColor))),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(userName, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary)),
+                      if (userEmail.isNotEmpty) Text(userEmail, style: TextStyle(fontSize: 12, color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted)),
+                    ],
+                  ),
+                ),
+                if (isSelected) const Icon(Icons.check_circle, color: AppColors.primary, size: 22),
+              ],
+            ),
+          ),
+        );
       },
     );
   }

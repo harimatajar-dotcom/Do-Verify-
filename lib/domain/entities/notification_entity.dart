@@ -1,12 +1,17 @@
 /// Notification type enum
 enum NotificationType {
+  taskCompleted,
+  checklistCompleted,
+  checklistShared,
+  collaboratorAdded,
+  collaboratorRemoved,
   reminder,
-  shared,
-  complete,
+  deadline,
   mention,
   comment,
   update,
-  deadline,
+  shared,
+  complete,
 }
 
 /// Notification entity
@@ -51,6 +56,28 @@ class NotificationEntity {
     }
   }
 
+  /// Get formatted date and time
+  String get formattedDateTime {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final notificationDate = DateTime(createdAt.year, createdAt.month, createdAt.day);
+
+    final hour = createdAt.hour;
+    final minute = createdAt.minute.toString().padLeft(2, '0');
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final hour12 = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour);
+    final timeStr = '$hour12:$minute $period';
+
+    if (notificationDate == today) {
+      return 'Today at $timeStr';
+    } else if (notificationDate == today.subtract(const Duration(days: 1))) {
+      return 'Yesterday at $timeStr';
+    } else {
+      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return '${months[createdAt.month - 1]} ${createdAt.day} at $timeStr';
+    }
+  }
+
   NotificationEntity copyWith({
     String? id,
     NotificationType? type,
@@ -73,6 +100,94 @@ class NotificationEntity {
       tag: tag ?? this.tag,
       hasActions: hasActions ?? this.hasActions,
     );
+  }
+
+  /// Create from JSON (API response)
+  factory NotificationEntity.fromJson(Map<String, dynamic> json) {
+    // Parse related task info for tag
+    String? taskText;
+    final relatedTask = json['relatedTask'];
+    if (relatedTask is Map<String, dynamic>) {
+      taskText = relatedTask['taskText'] as String?;
+    }
+
+    // Parse checklist ID - can be string or object with _id
+    String? checklistId;
+    final relatedChecklist = json['relatedChecklist'];
+    if (relatedChecklist is String) {
+      checklistId = relatedChecklist;
+    } else if (relatedChecklist is Map<String, dynamic>) {
+      checklistId = relatedChecklist['_id']?.toString() ?? relatedChecklist['id']?.toString();
+    }
+    checklistId ??= json['checklistId']?.toString() ?? json['checklist']?.toString();
+
+    // Parse type safely
+    String? typeStr;
+    final typeValue = json['type'];
+    if (typeValue is String) {
+      typeStr = typeValue;
+    }
+
+    return NotificationEntity(
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      type: _parseNotificationType(typeStr),
+      title: json['title']?.toString() ?? '',
+      message: json['message']?.toString() ?? json['body']?.toString() ?? '',
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt'].toString())
+          : DateTime.now(),
+      isRead: json['isRead'] == true || json['read'] == true,
+      checklistId: checklistId,
+      tag: taskText ?? json['tag']?.toString() ?? json['category']?.toString(),
+      hasActions: json['actionUrl'] != null || json['hasActions'] == true,
+    );
+  }
+
+  /// Convert to JSON
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'type': type.name,
+      'title': title,
+      'message': message,
+      'createdAt': createdAt.toIso8601String(),
+      'isRead': isRead,
+      'checklistId': checklistId,
+      'tag': tag,
+      'hasActions': hasActions,
+    };
+  }
+
+  static NotificationType _parseNotificationType(String? type) {
+    switch (type?.toLowerCase()) {
+      case 'task_completed':
+        return NotificationType.taskCompleted;
+      case 'checklist_completed':
+        return NotificationType.checklistCompleted;
+      case 'checklist_shared':
+        return NotificationType.checklistShared;
+      case 'collaborator_added':
+        return NotificationType.collaboratorAdded;
+      case 'collaborator_removed':
+        return NotificationType.collaboratorRemoved;
+      case 'reminder':
+        return NotificationType.reminder;
+      case 'deadline':
+        return NotificationType.deadline;
+      case 'mention':
+        return NotificationType.mention;
+      case 'comment':
+        return NotificationType.comment;
+      case 'shared':
+      case 'share':
+        return NotificationType.shared;
+      case 'complete':
+      case 'completed':
+        return NotificationType.complete;
+      case 'update':
+      default:
+        return NotificationType.update;
+    }
   }
 
   static List<NotificationEntity> sampleData() {

@@ -25,13 +25,23 @@ class TemplateModel {
 
   /// Create from JSON
   factory TemplateModel.fromJson(Map<String, dynamic> json) {
+    // Tasks can be list of strings or list of objects with 'text' field
+    final rawTasks = json['tasks'] as List<dynamic>? ?? [];
+    final tasks = rawTasks.map((e) {
+      if (e is String) return e;
+      if (e is Map<String, dynamic>) {
+        return (e['text'] ?? e['title'] ?? '') as String;
+      }
+      return e.toString();
+    }).where((t) => t.isNotEmpty).toList();
+
     return TemplateModel(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String,
-      category: json['category'] as String,
-      tasks: (json['tasks'] as List<dynamic>).map((e) => e as String).toList(),
-      isFeatured: json['isFeatured'] as bool? ?? false,
+      id: json['_id'] as String? ?? json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      category: json['category'] as String? ?? 'all',
+      tasks: tasks,
+      isFeatured: json['isFeatured'] as bool? ?? json['featured'] as bool? ?? false,
       createdAt: json['createdAt'] as String?,
       updatedAt: json['updatedAt'] as String?,
     );

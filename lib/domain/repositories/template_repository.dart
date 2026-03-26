@@ -7,6 +7,13 @@ abstract class TemplateRepository {
   /// Get all templates
   Future<List<TemplateEntity>> getAllTemplates();
 
+  /// Get templates with pagination
+  /// Returns a map with 'templates' (List<TemplateEntity>) and 'hasMore' (bool)
+  Future<Map<String, dynamic>> getTemplatesPaginated({
+    int page = 1,
+    int limit = 12,
+  });
+
   /// Get featured templates
   Future<List<TemplateEntity>> getFeaturedTemplates();
 

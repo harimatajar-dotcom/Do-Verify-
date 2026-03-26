@@ -1,96 +1,97 @@
 import 'package:flutter/material.dart';
-import '../constants/app_colors.dart';
-import '../constants/app_dimensions.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'design_tokens/dv_colors.dart';
+import 'design_tokens/dv_radius.dart';
 
-/// Light theme configuration
+/// Light theme configuration - Do Verify Design System v1.0
 class LightTheme {
   LightTheme._();
 
   static ThemeData get theme => ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
-        primaryColor: AppColors.primary,
-        scaffoldBackgroundColor: AppColors.lightBackground,
-        fontFamily: 'Figtree',
+        primaryColor: DvColors.emerald500,
+        scaffoldBackgroundColor: DvColors.surfaceCanvas,
 
-        // Color Scheme
+        // Color Scheme - Emerald based
         colorScheme: const ColorScheme.light(
-          primary: AppColors.primary,
-          secondary: AppColors.secondary,
-          surface: AppColors.lightSurface,
-          error: AppColors.error,
+          primary: DvColors.emerald500,
           onPrimary: Colors.white,
+          secondary: DvColors.slate600,
           onSecondary: Colors.white,
-          onSurface: AppColors.lightTextPrimary,
+          surface: DvColors.surfaceBase,
+          onSurface: DvColors.textPrimary,
+          error: DvColors.rose500,
           onError: Colors.white,
+          outline: DvColors.borderDefault,
         ),
 
         // AppBar Theme
-        appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.lightBackground,
-          foregroundColor: AppColors.lightTextPrimary,
+        appBarTheme: AppBarTheme(
+          backgroundColor: DvColors.surfaceBase,
+          foregroundColor: DvColors.textPrimary,
           elevation: 0,
           centerTitle: false,
-          titleTextStyle: TextStyle(
-            fontFamily: 'Figtree',
-            fontSize: AppDimensions.fontXl,
-            fontWeight: FontWeight.w600,
-            color: AppColors.lightTextPrimary,
+          toolbarHeight: 44,
+          titleTextStyle: GoogleFonts.inter(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: DvColors.textPrimary,
           ),
         ),
 
         // Card Theme
-        cardTheme: CardTheme(
-          color: AppColors.lightCard,
+        cardTheme: CardThemeData(
+          color: DvColors.surfaceBase,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+            borderRadius: DvRadius.xl,
           ),
         ),
 
         // Input Decoration Theme
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: AppColors.lightSurface,
+          fillColor: DvColors.surfaceBase,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.spacingLg,
-            vertical: AppDimensions.spacingMd,
+            horizontal: 16,
+            vertical: 12,
           ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-            borderSide: const BorderSide(color: AppColors.lightBorder),
+            borderRadius: DvRadius.xl,
+            borderSide: const BorderSide(color: DvColors.borderDefault, width: 1.5),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-            borderSide: const BorderSide(color: AppColors.lightBorder),
+            borderRadius: DvRadius.xl,
+            borderSide: const BorderSide(color: DvColors.borderDefault, width: 1.5),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-            borderSide: const BorderSide(color: AppColors.primary, width: 2),
+            borderRadius: DvRadius.xl,
+            borderSide: const BorderSide(color: DvColors.emerald500, width: 1.5),
           ),
-          hintStyle: const TextStyle(
-            color: AppColors.lightTextMuted,
-            fontSize: AppDimensions.fontMd,
+          hintStyle: GoogleFonts.inter(
+            color: DvColors.textTertiary,
+            fontSize: 15,
           ),
         ),
 
         // Elevated Button Theme
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
+            backgroundColor: DvColors.emerald500,
             foregroundColor: Colors.white,
             elevation: 0,
+            minimumSize: const Size(double.infinity, 54),
             padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.spacingXxl,
-              vertical: AppDimensions.spacingMd,
+              horizontal: 24,
+              vertical: 16,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+              borderRadius: DvRadius.xl,
             ),
-            textStyle: const TextStyle(
-              fontFamily: 'Figtree',
-              fontSize: AppDimensions.fontLg,
-              fontWeight: FontWeight.w600,
+            textStyle: GoogleFonts.inter(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -98,10 +99,9 @@ class LightTheme {
         // Text Button Theme
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            textStyle: const TextStyle(
-              fontFamily: 'Figtree',
-              fontSize: AppDimensions.fontMd,
+            foregroundColor: DvColors.emerald600,
+            textStyle: GoogleFonts.inter(
+              fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -109,114 +109,147 @@ class LightTheme {
 
         // Chip Theme
         chipTheme: ChipThemeData(
-          backgroundColor: AppColors.lightSurface,
-          selectedColor: AppColors.primary,
-          disabledColor: AppColors.gray200,
-          labelStyle: const TextStyle(
-            fontFamily: 'Figtree',
-            fontSize: AppDimensions.fontSm,
+          backgroundColor: DvColors.surfaceSunken,
+          selectedColor: DvColors.emerald500,
+          disabledColor: DvColors.slate200,
+          labelStyle: GoogleFonts.inter(
+            fontSize: 13,
             fontWeight: FontWeight.w500,
           ),
           padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.spacingMd,
-            vertical: AppDimensions.spacingSm,
+            horizontal: 16,
+            vertical: 8,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+            borderRadius: DvRadius.full,
           ),
         ),
 
         // Bottom Navigation Bar Theme
-        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-          backgroundColor: AppColors.lightSurface,
-          selectedItemColor: AppColors.primary,
-          unselectedItemColor: AppColors.lightTextMuted,
+        bottomNavigationBarTheme: BottomNavigationBarThemeData(
+          backgroundColor: DvColors.surfaceBase,
+          selectedItemColor: DvColors.emerald500,
+          unselectedItemColor: DvColors.textTertiary,
           type: BottomNavigationBarType.fixed,
-          elevation: 8,
-          selectedLabelStyle: TextStyle(
-            fontFamily: 'Figtree',
-            fontSize: AppDimensions.fontXs,
+          elevation: 0,
+          selectedLabelStyle: GoogleFonts.inter(
+            fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
-          unselectedLabelStyle: TextStyle(
-            fontFamily: 'Figtree',
-            fontSize: AppDimensions.fontXs,
+          unselectedLabelStyle: GoogleFonts.inter(
+            fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
         ),
 
         // Bottom Sheet Theme
-        bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: AppColors.lightSurface,
-          shape: RoundedRectangleBorder(
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: DvColors.surfaceBase,
+          shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppDimensions.modalBorderRadius),
+              top: Radius.circular(20),
             ),
           ),
         ),
 
         // Divider Theme
         dividerTheme: const DividerThemeData(
-          color: AppColors.lightBorder,
+          color: DvColors.borderDefault,
           thickness: 1,
         ),
 
-        // Text Theme
-        textTheme: const TextTheme(
-          displayLarge: TextStyle(
-            fontSize: AppDimensions.fontHeading,
+        // Checkbox Theme
+        checkboxTheme: CheckboxThemeData(
+          shape: const CircleBorder(),
+          side: const BorderSide(color: DvColors.borderStrong, width: 2),
+          fillColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) {
+              return DvColors.emerald500;
+            }
+            return Colors.transparent;
+          }),
+        ),
+
+        // Text Theme - Inter font
+        textTheme: TextTheme(
+          displayLarge: GoogleFonts.inter(
+            fontSize: 34,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.03 * 34,
+            color: DvColors.textPrimary,
+          ),
+          displayMedium: GoogleFonts.inter(
+            fontSize: 28,
             fontWeight: FontWeight.w700,
-            color: AppColors.lightTextPrimary,
+            letterSpacing: -0.02 * 28,
+            color: DvColors.textPrimary,
           ),
-          displayMedium: TextStyle(
-            fontSize: AppDimensions.fontDisplay,
+          displaySmall: GoogleFonts.inter(
+            fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: AppColors.lightTextPrimary,
+            letterSpacing: -0.02 * 24,
+            color: DvColors.textPrimary,
           ),
-          titleLarge: TextStyle(
-            fontSize: AppDimensions.fontXxl,
-            fontWeight: FontWeight.w600,
-            color: AppColors.lightTextPrimary,
+          headlineLarge: GoogleFonts.inter(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            color: DvColors.textPrimary,
           ),
-          titleMedium: TextStyle(
-            fontSize: AppDimensions.fontXl,
-            fontWeight: FontWeight.w600,
-            color: AppColors.lightTextPrimary,
+          headlineMedium: GoogleFonts.inter(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: DvColors.textPrimary,
           ),
-          titleSmall: TextStyle(
-            fontSize: AppDimensions.fontLg,
-            fontWeight: FontWeight.w600,
-            color: AppColors.lightTextPrimary,
+          headlineSmall: GoogleFonts.inter(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: DvColors.textPrimary,
           ),
-          bodyLarge: TextStyle(
-            fontSize: AppDimensions.fontLg,
-            fontWeight: FontWeight.w400,
-            color: AppColors.lightTextPrimary,
+          titleLarge: GoogleFonts.inter(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: DvColors.textPrimary,
           ),
-          bodyMedium: TextStyle(
-            fontSize: AppDimensions.fontMd,
-            fontWeight: FontWeight.w400,
-            color: AppColors.lightTextSecondary,
-          ),
-          bodySmall: TextStyle(
-            fontSize: AppDimensions.fontSm,
-            fontWeight: FontWeight.w400,
-            color: AppColors.lightTextMuted,
-          ),
-          labelLarge: TextStyle(
-            fontSize: AppDimensions.fontMd,
-            fontWeight: FontWeight.w600,
-            color: AppColors.lightTextPrimary,
-          ),
-          labelMedium: TextStyle(
-            fontSize: AppDimensions.fontSm,
+          titleMedium: GoogleFonts.inter(
+            fontSize: 15,
             fontWeight: FontWeight.w500,
-            color: AppColors.lightTextSecondary,
+            color: DvColors.textPrimary,
           ),
-          labelSmall: TextStyle(
-            fontSize: AppDimensions.fontXs,
+          titleSmall: GoogleFonts.inter(
+            fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: AppColors.lightTextMuted,
+            color: DvColors.textPrimary,
+          ),
+          bodyLarge: GoogleFonts.inter(
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            color: DvColors.textPrimary,
+          ),
+          bodyMedium: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
+            color: DvColors.textPrimary,
+          ),
+          bodySmall: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+            color: DvColors.textSecondary,
+          ),
+          labelLarge: GoogleFonts.inter(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.06 * 11,
+            color: DvColors.textTertiary,
+          ),
+          labelMedium: GoogleFonts.inter(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: DvColors.textTertiary,
+          ),
+          labelSmall: GoogleFonts.inter(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: DvColors.textTertiary,
           ),
         ),
       );
