@@ -134,7 +134,7 @@ class NotificationEntity {
       title: json['title']?.toString() ?? '',
       message: json['message']?.toString() ?? json['body']?.toString() ?? '',
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'].toString())
+          ? DateTime.parse(json['createdAt'].toString()).toLocal()
           : DateTime.now(),
       isRead: json['isRead'] == true || json['read'] == true,
       checklistId: checklistId,

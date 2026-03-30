@@ -164,13 +164,20 @@ class ChecklistRepository {
   Future<Map<String, dynamic>> toggleTask({
     required String checklistId,
     required int taskIndex,
+    String? note,
   }) async {
     final headers = await _getAuthHeaders();
 
     try {
+      final body = <String, dynamic>{};
+      if (note != null && note.isNotEmpty) {
+        body['note'] = note;
+      }
+
       final response = await _apiClient.patch(
         ApiEndpoints.checklistToggleTask(checklistId, taskIndex),
         headers: headers,
+        body: body.isNotEmpty ? body : null,
       );
 
       print('$_green========== TASK TOGGLED ==========$_reset');

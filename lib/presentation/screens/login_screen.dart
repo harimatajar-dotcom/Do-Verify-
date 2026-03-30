@@ -305,7 +305,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     SizedBox(height: r.h(28)),
                     _buildSignInButton(r, isDark),
                     SizedBox(height: r.h(32)),
-                    _buildSignUpRow(isDark, r),
+                    // _buildSignUpRow(isDark, r),
                     SizedBox(height: r.h(40)),
                   ],
                 ),

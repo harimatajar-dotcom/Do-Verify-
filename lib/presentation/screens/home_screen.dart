@@ -88,8 +88,8 @@ class _HomeScreenState extends State<HomeScreen>
             // Show checklists where all tasks are done
             return c.isCompleted;
           case ChecklistStatus.inProgress:
-            // Show all checklists that are not completed (both private and shared)
-            return !c.isCompleted;
+            // Show checklists where at least one task is completed but not all
+            return !c.isCompleted && c.completedTasks > 0;
           case ChecklistStatus.shared:
             // Show shared checklists
             return c.isShared;
